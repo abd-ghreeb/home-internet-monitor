@@ -5,7 +5,7 @@ Every few seconds it works out what should be held back now, pauses or blocks ex
 What it holds is written down first, so a restart always lets go too."""
 import collections, datetime as dt, json, os, re, signal, statistics, subprocess, sys, threading, time
 
-import names
+import i18n, names
 
 m = None  # the monitor module, set by the monitor itself
 SYNC = re.compile(r"dropbox|google drive|onedrive|backblaze|steam|creative cloud|docker|epic games|box sync|nextcloud|synology|carbonite|arq|plex|battle\.net|spotify", re.I)
@@ -24,8 +24,9 @@ def notify(store, key, text, loud=True):
         new = store.db.execute("INSERT OR IGNORE INTO alert VALUES(?,?,?)", (key, int(time.time()), text)).rowcount
     if new and loud and not os.environ.get("MONITOR_QUIET"):
         # Text is passed as an argument, never as script.
-        subprocess.run(["/usr/bin/osascript", "-e", "on run a", "-e", 'display notification (item 1 of a) with title "Home Internet Monitor"',
-                        "-e", "end run", text], capture_output=True)
+        lang = m.language(store); text = i18n.tr(text, lang)
+        subprocess.run(["/usr/bin/osascript", "-e", "on run a", "-e", 'display notification (item 1 of a) with title (item 2 of a)',
+                        "-e", "end run", text, i18n.tr("Internet Monitor", lang)], capture_output=True)
     return bool(new)
 
 
@@ -312,12 +313,14 @@ class Guard:
 
     def bar_state(self):
         st, c, s = m.status(self.mon), m.cap_status(self.store), self.store.settings()
-        rate = lambda b: "%.*f" % (0 if b * 8e-6 >= 10 else 1, b * 8e-6)
+        k = 1e-6 if s["look"].get("unit") == "bytes" else 8e-6; t = lambda x: i18n.tr(x, m.language(self.store))
+        rate = lambda b: "%.*f" % (0 if b * k >= 10 else 1, b * k)
         b = self.mon.boost
-        return {"title": "↓ %s ↑ %s" % (rate(st["in"]), rate(st["out"])), "left": "%s left of %g GB" % (size(c["left"]), s["cap_gb"]),
-                "busy": "Busiest: " + st["apps"][0][0] if st["apps"] and st["apps"][0][1] * 8 >= 5e4 else "Nothing much is using the internet",
+        return {"title": "↓ %s ↑ %s" % (rate(st["in"]), rate(st["out"])), "left": t("%s left of %g GB" % (size(c["left"]), s["cap_gb"])),
+                "busy": t("Busiest: " + st["apps"][0][0] if st["apps"] and st["apps"][0][1] * 8 >= 5e4 else "Nothing much is using the internet"),
+                "words": {"open": t("Open Internet Monitor"), "saver": t("Low-data mode"), "end": t("End boost of " + b["label"]) if b else ""},
                 "saver": bool(self.saver(s, time.time())[0]), "boost": b["label"] if b else "",
-                "held": [{"kind": k, "name": n} for k, n in sorted(self.holds)][:8]}
+                "held": [{"kind": k, "name": n, "text": t("Allow %s now" % n)} for k, n in sorted(self.holds)][:8]}
 
     # ---- alerts
 

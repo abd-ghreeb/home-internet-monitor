@@ -41,7 +41,8 @@ copy_and_start() {
   launchctl bootout "gui/$UID/$LABEL" 2>/dev/null || true
   mkdir -p "$HOME_DIR/app" "$HOME_DIR/data" "$HOME/Library/LaunchAgents"
   chmod 700 "$HOME_DIR" "$HOME_DIR/data"
-  cp app/monitor.py app/guard.py app/menubar.js app/devices.py app/explain.py app/names.py app/capture.zeek app/index.html "$HOME_DIR/app/"
+  cp -R app/locales "$HOME_DIR/app/"
+  cp app/i18n.py app/monitor.py app/guard.py app/menubar.js app/devices.py app/explain.py app/names.py app/capture.zeek app/index.html "$HOME_DIR/app/"
   cp admin-step.sh "$HOME_DIR/"
   cat > "$PLIST" <<P
 <?xml version="1.0" encoding="UTF-8"?>

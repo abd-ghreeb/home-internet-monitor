@@ -14,7 +14,7 @@ import socket, sqlite3, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-import guard, names
+import guard, i18n, names
 from explain import category, explain, manual
 from devices import Devices, KINDS, NAT_PORTS, guess
 
@@ -33,7 +33,11 @@ DEVICES_ANSWER = os.environ.get("MONITOR_DEVICES", "/var/run/home-internet-monit
 GB = 1_000_000_000
 DEFAULTS = {"cap_gb": 150, "reset_day": 1, "app_alert_gb": 2, "provider": None, "home": None, "boost": None,
             "rules": [], "skip": {}, "held": [], "held_sites": {}, "saver": {"on": False, "programs": None, "pct": 0, "hotspot": False, "spare": [], "mute": ""},
-            "alerts": {"new": True, "odd": True, "week": True}, "menubar": True, "awake": False}
+            "alerts": {"new": True, "odd": True, "week": True}, "menubar": True, "awake": False, "lang": "auto", "look": {}}
+# Appearance: every choice the page offers. The first is the default.
+LOOK = {"theme": "auto light dark", "accent": "ocean green violet rose graphite custom", "header": "deep plain", "size": "m s l xl", "density": "normal compact roomy",
+        "corners": "soft square round", "font": "system rounded serif", "contrast": "normal high", "motion": "auto off", "digits": "latn arab",
+        "unit": "bits bytes", "clock": "auto 12 24", "start": "overview control map devices activity"}
 LOCAL_PORTS = {"5353", "5355", "137", "138", "1900", "67", "68"}  # discovery chatter, stays at home
 
 
@@ -1425,6 +1429,14 @@ def save_settings(store, d):
     if "app_alert_gb" in d: store.set("app_alert_gb", num("app_alert_gb", 0, 100000))
     for k in ("menubar", "awake"):
         if k in d: store.set(k, d[k] is True)
+    if "lang" in d:
+        if d["lang"] not in ["auto"] + [l["code"] for l in i18n.languages()]: raise ValueError("Unknown choice")
+        store.set("lang", d["lang"])
+    if "look" in d:
+        look = {k: v for k, v in dict(d["look"]).items() if k in LOOK}
+        if any(v not in LOOK[k].split() for k, v in look.items()): raise ValueError("Unknown choice")
+        look["hue"] = int(d["look"].get("hue", 210)) % 360
+        store.set("look", look)
     if "alerts" in d: store.set("alerts", {k: d["alerts"].get(k) is True for k in DEFAULTS["alerts"]})
     if "provider_gb" in d:
         if d["provider_gb"] in ("", None):
@@ -1433,6 +1445,17 @@ def save_settings(store, d):
             start, _ = cycle(dt.date.today(), store.settings()["reset_day"])
             store.set("provider", {"bytes": int(num("provider_gb", 0, 100000) * GB), "cycle": str(start),
                                    "mac": mac_total(store, start) + devices_total(store, start), "time": int(time.time())})
+
+
+def language(store):
+    c = store.settings()["lang"]
+    return i18n.system() if c == "auto" else c
+
+
+def page_choices(store):
+    """Language and appearance, written into the page so it never shows first in the wrong one"""
+    s = store.settings()
+    return json.dumps({"look": s["look"], "choice": s["lang"], "langs": i18n.languages(), "lang": i18n.load(language(store))}, ensure_ascii=False).replace("</", "<\\/").replace("<!--", "<\\!--")
 
 
 guard.m = sys.modules[__name__]
@@ -1467,8 +1490,8 @@ def handler(mon):
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
             try:
                 if u.path == "/":
-                    with open(os.path.join(HERE, "index.html"), "rb") as f:
-                        self.send(200, f.read(), "text/html")
+                    with open(os.path.join(HERE, "index.html"), encoding="utf-8") as f:
+                        self.send(200, f.read().replace("/*UI*/null", page_choices(store), 1), "text/html")
                 elif u.path == "/api/summary": self.send(200, summary(store, q))
                 elif u.path == "/api/flows": self.send(200, flows(store, q))
                 elif u.path == "/api/map": self.send(200, usage_map(store, q))

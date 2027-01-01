@@ -299,4 +299,20 @@ with tempfile.TemporaryDirectory() as t:
     assert N["p:curl"]["proc"] == "curl" and ("p:curl", hub) in L and not any(i.startswith("x:curl") for i in N), "one process is drawn once"
     assert d["left"] == {"program": 7, "website": 3} and not any("only-unmatched" in i or "nknown" in i or "Not matched" in i for i in N)
     assert all(l["from"] in N and l["to"] in N for l in d["links"])
+# languages: every file is complete in itself, and the alerts speak it
+import i18n, re
+for l in i18n.languages()[1:]:
+    f = i18n.load(l["code"]); assert f["dir"] in ("ltr", "rtl") and f["name"]
+    for key, value in f["strings"].items():
+        have = set(re.findall(r"\{(\w+)\}", key)); forms = value if isinstance(value, dict) else {"other": value}
+        assert "other" in forms and all(v.strip() and set(re.findall(r"\{(\w+)\}", v)) <= have for v in forms.values()), (l["code"], key)
+        assert isinstance(value, dict) or set(re.findall(r"\{(\w+)\}", value)) == have, (l["code"], "lost a value", key)
+assert i18n.tr("Dropbox reached its daily limit of 2 GB.", "ar") == "بلغ \u2068Dropbox\u2069 حده اليومي (2 جيجابايت)."
+assert i18n.tr("No such sentence here", "ar") == "No such sentence here" == i18n.tr("No such sentence here", "en") and i18n.load("../x") is i18n.ENGLISH
+with tempfile.TemporaryDirectory() as t:
+    s = m.Store(t + "/u.db"); m.save_settings(s, {"lang": "ar", "look": {"theme": "dark", "hue": 400, "junk": "</script>"}})
+    assert s.settings()["look"] == {"theme": "dark", "hue": 40} and m.language(s) == "ar" and '"dir": "rtl"' in m.page_choices(s) and "</" not in m.page_choices(s)
+    for bad in ({"lang": "xx"}, {"look": {"theme": "pink"}}):
+        try: m.save_settings(s, bad); assert False, bad
+        except ValueError: pass
 print("all checks passed")

@@ -17,15 +17,15 @@ function run(argv) {
     const s = safe(() => ask('/api/bar'));
     if (!s || s.error) { if (++failed > 10) app.terminate(null); item.button.title = '↓ – ↑ –'; last = ''; return; }
     failed = 0; item.button.title = s.title; item.button.toolTip = s.left; if (debug) console.log(JSON.stringify(s));
-    const key = JSON.stringify([s.left, s.busy, s.saver, s.boost, s.held]); if (key === last) return; last = key;
+    const key = JSON.stringify([s.left, s.busy, s.saver, s.boost, s.held, s.words]); if (key === last) return; last = key;
     const menu = $.NSMenu.alloc.init, add = (title, action, data, on) => {
       const i = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent(title, action || null, '');
       if (action) i.target = target; if (data) i.representedObject = $(JSON.stringify(data)); if (on) i.state = 1; menu.addItem(i);
     };
     add(s.left); add(s.busy); menu.addItem($.NSMenuItem.separatorItem);
-    add('Open Internet Monitor', 'open:'); add('Low-data mode', 'send:', ['/api/saver', { on: !s.saver }], s.saver);
-    if (s.boost) add('End boost of ' + s.boost, 'send:', ['/api/boost/end', {}]);
-    if (s.held.length) { menu.addItem($.NSMenuItem.separatorItem); s.held.forEach(h => add('Allow ' + h.name + ' now', 'send:', ['/api/allow', h])); }
+    add(s.words.open, 'open:'); add(s.words.saver, 'send:', ['/api/saver', { on: !s.saver }], s.saver);
+    if (s.boost) add(s.words.end, 'send:', ['/api/boost/end', {}]);
+    if (s.held.length) { menu.addItem($.NSMenuItem.separatorItem); s.held.forEach(h => add(h.text, 'send:', ['/api/allow', h])); }
     item.menu = menu;
   };
   ObjC.registerSubclass({ name: 'InternetMonitorBar', methods: {

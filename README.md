@@ -47,7 +47,9 @@ The map shows what started what, and which websites it reached. A bigger bubble 
 
 ### Take control
 
-<img src="docs/screenshots/control.png" alt="The Control page: programs with filters, explanations, and Boost and Stop buttons" width="800">
+<img src="docs/screenshots/control.png" alt="The Control page: what uses the most now, low-data mode and rules at the top, then every program with its status, data use, and Boost and Stop buttons" width="800">
+
+The top row shows what uses the most right now, low-data mode and your rules. Below it, every program or website has its status, its share of the data, and its buttons.
 
 Stop a program or disconnect a website, and the app checks that it really happened.
 
@@ -76,6 +78,16 @@ Your last 7 days with suggestions for what to cut, and a dated record of outages
 <img src="docs/screenshots/devices.png" alt="Devices: data use of a Mac, TV, phone and console compared over the day" width="800">
 
 See every device on your network, and compare the data use of the ones you choose to record. [This needs some setup](#data-use-of-other-devices).
+
+### Make it yours, in your language
+
+<img src="docs/screenshots/arabic-live.png" alt="The Live page in Arabic, mirrored from right to left" width="800">
+
+English and Arabic are included, for the dashboard, the notifications and the menu bar. Arabic mirrors the whole layout. Each language is one file, so [adding another](app/locales/README.md) needs no programming.
+
+<img src="docs/screenshots/appearance.png" alt="Language and appearance settings: ready-made looks, colours, text size, spacing, corners, typeface and contrast" width="800">
+
+Settings has five ready-made looks. You can also choose the theme, any accent colour, text size, spacing, corners, typeface, contrast, movement, speed units, clock and start page.
 
 ### And also
 
